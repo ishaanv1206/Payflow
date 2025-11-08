@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#6366f1">
+    <title>PayFast - Digital Wallet</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Home Screen -->
+    <div id="homeScreen" class="screen active">
+        <div class="header">
+            <div class="profile-section">
+                <div class="avatar">IV</div>
+                <div class="profile-info">
+                    <h2>Ishaan Verma</h2>
+                    <p>+91 98765 43210</p>
+                </div>
+            </div>
+            <button class="icon-btn" onclick="showScreen('profileScreen')">
+                <i class="fas fa-user-circle"></i>
+            </button>
+        </div>
+
+        <div class="balance-card">
+            <div class="balance-header">
+                <div>
+                    <p class="balance-label">Available Balance</p>
+                    <h1 class="balance-amount">₹<span id="balanceAmount">5,00,000.00</span></h1>
+                    <p class="show-balance-text" id="showBalanceText">
+                        <i class="fas fa-eye"></i> Tap to show balance
+                    </p>
+                </div>
+                <button class="balance-toggle-btn" id="toggleBalanceBtn" onclick="toggleBalance()">
+                    <i class="fas fa-eye"></i>
+                </button>
+            </div>
+            <div class="card-actions">
+                <button class="action-btn" onclick="showScreen('addMoneyScreen')">
+                    <i class="fas fa-plus"></i> Add Money
+                </button>
+                <button class="action-btn" onclick="showScreen('historyScreen')">
+                    <i class="fas fa-history"></i> History
+                </button>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <div class="action-grid">
+                <button class="grid-btn" onclick="showScreen('scanScreen')">
+                    <i class="fas fa-qrcode"></i>
+                    <span>Scan QR</span>
+                </button>
+                <button class="grid-btn" onclick="showScreen('sendMoneyScreen')">
+                    <i class="fas fa-paper-plane"></i>
+                    <span>Send Money</span>
+                </button>
+                <button class="grid-btn" onclick="showMyQR()">
+                    <i class="fas fa-mobile-alt"></i>
+                    <span>My QR</span>
+                </button>
+                <button class="grid-btn" onclick="showScreen('historyScreen')">
+                    <i class="fas fa-receipt"></i>
+                    <span>Transactions</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="recent-section">
+            <h3>Recent Transactions</h3>
+            <div id="recentTransactions"></div>
+        </div>
+    </div>
+
+    <!-- Scan QR Screen -->
+    <div id="scanScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-btn" onclick="showScreen('homeScreen')">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h2>Scan QR Code</h2>
+        </div>
+        <div class="scan-container">
+            <video id="qrVideo" autoplay playsinline></video>
+            <div class="scan-overlay">
+                <div class="scan-frame"></div>
+            </div>
+            <p class="scan-instruction">Position QR code within the frame</p>
+            <button class="btn-secondary" onclick="simulateScan()">Scan QR Code</button>
+            <p style="text-align: center; color: #86868b; margin-top: 10px; font-size: 13px;">You'll be asked to enter the recipient name</p>
+        </div>
+    </div>
+
+    <!-- Send Money Screen -->
+    <div id="sendMoneyScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-btn" onclick="showScreen('homeScreen')">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h2>Send Money</h2>
+        </div>
+        <div class="form-container">
+            <div class="input-group">
+                <label>Recipient Name</label>
+                <input type="text" id="recipientName" placeholder="Enter recipient name">
+            </div>
+            <div class="input-group">
+                <label>Amount (₹)</label>
+                <input type="number" id="sendAmount" placeholder="0.00" step="0.01">
+            </div>
+            <div class="input-group">
+                <label>Note (Optional)</label>
+                <input type="text" id="sendNote" placeholder="Add a note">
+            </div>
+            <button class="btn-primary" onclick="proceedToPin('send')">Continue</button>
+        </div>
+    </div>
+
+    <!-- Add Money Screen -->
+    <div id="addMoneyScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-btn" onclick="showScreen('homeScreen')">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h2>Add Money</h2>
+        </div>
+        <div class="form-container">
+            <div class="input-group">
+                <label>Amount (₹)</label>
+                <input type="number" id="addAmount" placeholder="0.00" step="0.01">
+            </div>
+            <div class="quick-amounts">
+                <button onclick="setAmount('add', 500)">₹500</button>
+                <button onclick="setAmount('add', 1000)">₹1000</button>
+                <button onclick="setAmount('add', 2000)">₹2000</button>
+                <button onclick="setAmount('add', 5000)">₹5000</button>
+            </div>
+            <button class="btn-primary" onclick="proceedToPin('add')">Add Money</button>
+        </div>
+    </div>
+
+    <!-- PIN Screen -->
+    <div id="pinScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-btn" onclick="goBackFromPin()">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h2>Enter PIN</h2>
+        </div>
+        <div class="pin-container">
+            <p class="pin-instruction">Enter your 4-digit PIN</p>
+            <div class="pin-dots">
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+            </div>
+            <div class="pin-pad">
+                <button onclick="enterPin('1')">1</button>
+                <button onclick="enterPin('2')">2</button>
+                <button onclick="enterPin('3')">3</button>
+                <button onclick="enterPin('4')">4</button>
+                <button onclick="enterPin('5')">5</button>
+                <button onclick="enterPin('6')">6</button>
+                <button onclick="enterPin('7')">7</button>
+                <button onclick="enterPin('8')">8</button>
+                <button onclick="enterPin('9')">9</button>
+                <button onclick="clearPin()"><i class="fas fa-times"></i></button>
+                <button onclick="enterPin('0')">0</button>
+                <button onclick="deletePin()"><i class="fas fa-backspace"></i></button>
+            </div>
+            <p class="pin-hint">Default PIN: 1234</p>
+        </div>
+    </div>
+
+    <!-- Success Screen -->
+    <div id="successScreen" class="screen">
+        <div class="success-container">
+            <div class="success-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h2 id="successTitle">Payment Successful!</h2>
+            <div class="transaction-details">
+                <div class="detail-row">
+                    <span>Amount</span>
+                    <strong id="successAmount">₹0.00</strong>
+                </div>
+                <div class="detail-row">
+                    <span>To/From</span>
+                    <strong id="successRecipient">-</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Transaction ID</span>
+                    <strong id="successTxnId">-</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Date & Time</span>
+                    <strong id="successTime">-</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Status</span>
+                    <strong class="status-success">Completed</strong>
+                </div>
+            </div>
+            <button class="btn-primary" onclick="showScreen('homeScreen')">Done</button>
+        </div>
+    </div>
+
+    <!-- My QR Screen -->
+    <div id="myQRScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-btn" onclick="showScreen('homeScreen')">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h2>My QR Code</h2>
+        </div>
+        <div class="qr-display">
+            <div class="qr-card">
+                <div class="avatar-large">IV</div>
+                <h3>Ishaan Verma</h3>
+                <p>+91 98765 43210</p>
+                <div id="myQRCode" class="qr-code"></div>
+                <p class="qr-instruction">Scan to pay me</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Screen -->
+    <div id="historyScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-btn" onclick="showScreen('homeScreen')">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h2>Transaction History</h2>
+        </div>
+        <div class="history-container" id="historyList"></div>
+    </div>
+
+    <!-- Profile Screen -->
+    <div id="profileScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-btn" onclick="showScreen('homeScreen')">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h2>Profile</h2>
+        </div>
+        <div class="profile-container">
+            <div class="profile-card">
+                <div class="avatar-large">IV</div>
+                <h3>Ishaan Verma</h3>
+                <p>+91 98765 43210</p>
+                <p class="email">ishaan.verma@email.com</p>
+            </div>
+            <div class="profile-options">
+                <div class="option-item" onclick="showScreen('settingsScreen')">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                    <i class="fas fa-chevron-right option-arrow"></i>
+                </div>
+                <div class="option-item" onclick="alert('Change PIN feature coming soon!')">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Change PIN</span>
+                    <i class="fas fa-chevron-right option-arrow"></i>
+                </div>
+                <div class="option-item" onclick="alert('Notifications feature coming soon!')">
+                    <i class="fas fa-bell"></i>
+                    <span>Notifications</span>
+                    <i class="fas fa-chevron-right option-arrow"></i>
+                </div>
+                <div class="option-item" onclick="alert('Help & Support: Call 1800-123-4567')">
+                    <i class="fas fa-headset"></i>
+                    <span>Help & Support</span>
+                    <i class="fas fa-chevron-right option-arrow"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Screen -->
+    <div id="settingsScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-btn" onclick="showScreen('profileScreen')">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h2>Settings</h2>
+        </div>
+        <div class="settings-container">
+            <!-- Account Settings -->
+            <div class="settings-section">
+                <h3 class="settings-title">Account</h3>
+                <div class="settings-card">
+                    <div class="setting-item" onclick="alert('Edit Profile feature coming soon!')">
+                        <div class="setting-info">
+                            <i class="fas fa-user-edit"></i>
+                            <div>
+                                <h4>Edit Profile</h4>
+                                <p>Update your personal information</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                    <div class="setting-item" onclick="alert('KYC Status: Verified ✓')">
+                        <div class="setting-info">
+                            <i class="fas fa-id-card"></i>
+                            <div>
+                                <h4>KYC Verification</h4>
+                                <p>Verified</p>
+                            </div>
+                        </div>
+                        <span class="status-badge verified">Verified</span>
+                    </div>
+                    <div class="setting-item" onclick="alert('Linked Bank: HDFC Bank ****1234')">
+                        <div class="setting-info">
+                            <i class="fas fa-university"></i>
+                            <div>
+                                <h4>Linked Bank Account</h4>
+                                <p>HDFC Bank ****1234</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Security Settings -->
+            <div class="settings-section">
+                <h3 class="settings-title">Security</h3>
+                <div class="settings-card">
+                    <div class="setting-item" onclick="alert('Change PIN: Enter current PIN first')">
+                        <div class="setting-info">
+                            <i class="fas fa-lock"></i>
+                            <div>
+                                <h4>Change PIN</h4>
+                                <p>Update your transaction PIN</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <i class="fas fa-fingerprint"></i>
+                            <div>
+                                <h4>Biometric Login</h4>
+                                <p>Use fingerprint to login</p>
+                            </div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="biometricToggle" onchange="toggleSetting('biometric', this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="setting-item" onclick="alert('Two-Factor Authentication setup')">
+                        <div class="setting-info">
+                            <i class="fas fa-mobile-alt"></i>
+                            <div>
+                                <h4>Two-Factor Authentication</h4>
+                                <p>Add extra security layer</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preferences -->
+            <div class="settings-section">
+                <h3 class="settings-title">Preferences</h3>
+                <div class="settings-card">
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <i class="fas fa-bell"></i>
+                            <div>
+                                <h4>Push Notifications</h4>
+                                <p>Get transaction alerts</p>
+                            </div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="notificationToggle" checked onchange="toggleSetting('notifications', this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <i class="fas fa-envelope"></i>
+                            <div>
+                                <h4>Email Notifications</h4>
+                                <p>Receive updates via email</p>
+                            </div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="emailToggle" checked onchange="toggleSetting('email', this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="setting-item" onclick="alert('Language: English (Default)')">
+                        <div class="setting-info">
+                            <i class="fas fa-language"></i>
+                            <div>
+                                <h4>Language</h4>
+                                <p>English</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Limits & Controls -->
+            <div class="settings-section">
+                <h3 class="settings-title">Limits & Controls</h3>
+                <div class="settings-card">
+                    <div class="setting-item" onclick="alert('Daily Limit: ₹1,00,000')">
+                        <div class="setting-info">
+                            <i class="fas fa-chart-line"></i>
+                            <div>
+                                <h4>Transaction Limits</h4>
+                                <p>Daily: ₹1,00,000</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <i class="fas fa-user-shield"></i>
+                            <div>
+                                <h4>Auto-Lock</h4>
+                                <p>Lock app after inactivity</p>
+                            </div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="autoLockToggle" checked onchange="toggleSetting('autolock', this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- About -->
+            <div class="settings-section">
+                <h3 class="settings-title">About</h3>
+                <div class="settings-card">
+                    <div class="setting-item" onclick="alert('Version 1.0.0')">
+                        <div class="setting-info">
+                            <i class="fas fa-info-circle"></i>
+                            <div>
+                                <h4>App Version</h4>
+                                <p>1.0.0</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="setting-item" onclick="alert('Terms & Conditions')">
+                        <div class="setting-info">
+                            <i class="fas fa-file-contract"></i>
+                            <div>
+                                <h4>Terms & Conditions</h4>
+                                <p>Read our terms</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                    <div class="setting-item" onclick="alert('Privacy Policy')">
+                        <div class="setting-info">
+                            <i class="fas fa-user-secret"></i>
+                            <div>
+                                <h4>Privacy Policy</h4>
+                                <p>How we protect your data</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logout -->
+            <button class="logout-btn" onclick="confirmLogout()">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
